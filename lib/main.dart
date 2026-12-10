@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'downloader.dart';
+import 'grabber_page.dart';
 
 void main() => runApp(const LinkDownloaderApp());
 
@@ -74,7 +75,22 @@ class _HomePageState extends State<HomePage> {
     });
     final dl = Downloader(serverUrl: _serverUrl, apiKey: _apiKey);
     try {
-      final items = await dl.resolve(link);
+      final simple = platform == 'YouTube' || platform == 'Direct file';
+      List<MediaItem> items;
+      if (simple || _serverUrl.isNotEmpty) {
+        try {
+          items = await dl.resolve(link);
+        } catch (e) {
+          if (simple) rethrow;
+          items = await _openBrowser(link);
+        }
+      } else {
+        items = await _openBrowser(link);
+      }
+      if (items.isEmpty) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
       String result = '';
       for (var i = 0; i < items.length; i++) {
         final prefix = items.length > 1 ? '(${i + 1}/${items.length}) ' : '';
@@ -95,6 +111,13 @@ class _HomePageState extends State<HomePage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<List<MediaItem>> _openBrowser(String link) async {
+    if (mounted) setState(() => _status = 'Opening the post…');
+    final picked = await Navigator.push<List<MediaItem>>(
+        context, MaterialPageRoute(builder: (_) => GrabberPage(link: link)));
+    return picked ?? [];
   }
 
   void _snack(String msg) => ScaffoldMessenger.of(context)
@@ -234,8 +257,8 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.only(top: 8),
               child: ListTile(
                 leading: Icon(Icons.info_outline, color: scheme.primary),
-                title: const Text('YouTube and direct links work now. '
-                    'Add a server in Settings for TikTok, Instagram, Facebook and X.'),
+                title: const Text('TikTok, Instagram, Facebook and X open in a built-in browser. '
+                    'Tap play if the video is not found straight away.'),
                 onTap: _openSettings,
               ),
             ),
