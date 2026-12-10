@@ -29,6 +29,11 @@ jobs:
       - name: Get packages
         run: flutter pub get
 
+      - name: Patch outdated plugin build files
+        run: |
+          find "${PUB_CACHE:-$HOME/.pub-cache}" -path '*flutter_inappwebview*' \( -name 'build.gradle' -o -name 'build.gradle.kts' \) \
+            -exec sed -i "s/proguard-android.txt/proguard-android-optimize.txt/g" {} + -print
+
       - name: Build APK
         run: flutter build apk --release
 
