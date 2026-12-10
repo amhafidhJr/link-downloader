@@ -166,7 +166,6 @@ class Downloader {
     const videos = {'mp4', 'mov', 'webm', 'mkv', '3gp'};
     const images = {'jpg', 'jpeg', 'png', 'gif', 'webp'};
     if (videos.contains(ext) || images.contains(ext)) {
-      if (!await Gal.hasAccess()) await Gal.requestAccess();
       if (videos.contains(ext)) {
         await Gal.putVideo(file.path, album: 'Link Downloader');
       } else {
